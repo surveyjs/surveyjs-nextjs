@@ -15,10 +15,10 @@ type SaveClaim = (data: Record<string, unknown>, definitionVersion: Version) => 
 // #region sjs:relational-storage.client
 import { Model, Serializer } from "survey-core";
 
-// Optional metadata describing the columns used by the server
+// Register optional metadata for displaying the database column mapping
 Serializer.addProperty("question", { name: "dbColumn", category: "data" });
 
-// Keep answer keys stable when question names change
+// The schema uses valueName to keep answer keys stable across versions
 function createSurvey(definitions: Definitions, definitionVersion: Version) {
   const survey = new Model(definitions[definitionVersion]);
   survey.completeText = "Submit claim";

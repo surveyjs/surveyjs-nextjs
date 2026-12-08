@@ -14,18 +14,19 @@ const region = (path: string, id: string) => {
 };
 
 test("the pitfall comments are inside the regions", () => {
+  const RAW_BODY = "Decode the raw body so that empty JSON objects stay objects";
   const pitfalls: [string, string, string[]][] = [
-    ["src/server/routes/save-response.ts", "save-response.server", ["{} stays {}", "never a copy"]],
-    ["src/server/routes/resume-progress.ts", "resume-progress.server", ["{} stays {}", "never a copy"]],
-    ["src/server/routes/relational-storage.ts", "relational-storage.server", ["{} stays {}", "keys come from valueName"]],
-    ["src/server/routes/creator-load-save.ts", "creator-load-save.server", ["{} stays {}", "never a copy"]],
-    ["src/server/routes/variable-presets.ts", "variable-presets.server", ["{} stays {}", "never a copy"]],
-    ["src/server/routes/validate-response.ts", "validate-response.server", ["{} stays {}"]],
-    ["src/server/routes/lint-definition.ts", "lint-definition.server", ["{} stays {}"]],
-    ["src/server/routes/store-files.ts", "store-files.server", ['"files[]"', "by the bytes, never the client's Content-Type", "never by the client's file name"]],
-    ["src/server/routes/store-files.ts", "store-files.download", ["404, not 403", "nosniff and sandbox"]],
-    ["src/server/routes/choices-from-web.ts", "choices-from-web.server", ["the first ?region=", "the browser can't call a service without CORS"]],
-    ["src/server/routes/dashboard.ts", "dashboard.server", ["as stored", "ISO 8601 UTC strings compare as dates"]],
+    ["src/server/routes/save-response.ts", "save-response.server", [RAW_BODY]],
+    ["src/server/routes/load-definition-variables-data.ts", "load-definition-variables-data.server", ["Return an empty JSON object when there are no saved answers", ": {}"]],
+    ["src/server/routes/resume-progress.ts", "resume-progress.server", [RAW_BODY]],
+    ["src/server/routes/relational-storage.ts", "relational-storage.server", [RAW_BODY]],
+    ["src/server/routes/creator-load-save.ts", "creator-load-save.server", [RAW_BODY]],
+    ["src/server/routes/variable-presets.ts", "variable-presets.server", [RAW_BODY]],
+    ["src/server/routes/validate-response.ts", "validate-response.server", [RAW_BODY]],
+    ["src/server/routes/lint-definition.ts", "lint-definition.server", [RAW_BODY]],
+    ["src/server/routes/store-files.ts", "store-files.server", ["Use a generated storage key and keep the original filename as metadata", "never by the client's Content-Type"]],
+    ["src/server/routes/store-files.ts", "store-files.download", ["Use the same status for missing and inaccessible files to conceal their existence", "404", "nosniff", "sandbox"]],
+    ["src/server/routes/dashboard.ts", "dashboard.server", ["Reuse the stored JSON text when returning answers alone"]],
     ["src/server/routes/extract-from-paper.ts", "extract-from-paper.server", ["never rawResponse", "may quote the answers"]],
   ];
   for (const [path, id, comments] of pitfalls) {

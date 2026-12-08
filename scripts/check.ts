@@ -1,7 +1,7 @@
-// npm run check [-- --complete]: does this repo still match the integration docs (contract server-integration-v4)?
+// npm run check [-- --complete]: does this repo still match the integration docs (contract server-integration-v5)?
 // The manifest's files and regions, the region rules (no nesting, short, no plumbing in server regions), shared/
 // against its SHA256SUMS, the six SurveyJS pins against shared/surveyjs-version.json, the README's docs links, and
-// `tsc --noEmit`. With --complete (CI, the end of a run) all 18 examples must be in the manifest.
+// `tsc --noEmit`. With --complete (CI, the end of a run) all 21 examples must be in the manifest.
 // `npm run build` checks none of this, so the Azure pipeline can build against SurveyJS's nightly packages.
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
@@ -16,7 +16,7 @@ const read = (path: string) => readFileSync(path, "utf8");
 const errors: string[] = [];
 
 const STEPS = ["save-response", "load-definition-variables-data", "resume-progress", "store-files", "choices-from-web", "async-functions",
-  "relational-storage", "fill-together", "dashboard", "creator-load-save", "creator-uploads", "ai-translation", "variable-presets",
+  "relational-storage", "fill-together", "records-load", "records-query", "records-edit", "dashboard", "creator-load-save", "creator-uploads", "ai-translation", "variable-presets",
   "edit-together", "validate-response", "lint-definition", "server-pdf", "extract-from-paper"];
 const SURVEYJS_PACKAGES = ["survey-core", "survey-react-ui", "survey-creator-core", "survey-creator-react", "survey-analytics", "survey-pdf"];
 const REGION_SOURCES = ["src/server/routes", "src/server/relay", "src/app/examples"];
@@ -34,7 +34,7 @@ type Step = { slug: string; status: string; files: Record<string, string>; regio
 
 // ---- shared/: CONTRACT and the hashes (shared/ is a copy: fixes go to surveyjs-php-laravel)
 const contract = existsSync("shared/CONTRACT") ? read("shared/CONTRACT").trim() : "";
-if (contract !== "server-integration-v4") errors.push(`shared/CONTRACT must read server-integration-v4, found "${contract}"`);
+if (contract !== "server-integration-v5") errors.push(`shared/CONTRACT must read server-integration-v5, found "${contract}"`);
 const upstream = existsSync("shared/UPSTREAM") ? read("shared/UPSTREAM").trim() : "";
 if (!/^surveyjs\/surveyjs-php-laravel@[0-9a-f]{7,40}$/.test(upstream)) errors.push(`shared/UPSTREAM must name the copied commit (surveyjs/surveyjs-php-laravel@<sha>), found "${upstream}"`);
 const expected = new Map(read("shared/SHA256SUMS").trim().split(/\r?\n/).filter(Boolean).map((line) => [line.slice(66), line.slice(0, 64)]));
@@ -48,10 +48,11 @@ for (const [path, hash] of expected) {
 for (const path of actual.keys()) if (!expected.has(path)) errors.push(`shared/${path} is not listed in shared/SHA256SUMS`);
 
 // ---- versions: the manifest, shared/surveyjs-version.json, package.json and the lock file pin the same SurveyJS
-const manifest = JSON.parse(read("surveyjs-integration.json")) as { surveyjsVersion: string; serverSideWorkflows: string; steps: Step[] } & Record<string, unknown>;
+const manifest = JSON.parse(read("surveyjs-integration.json")) as { contract: string; surveyjsVersion: string; serverSideWorkflows: string; steps: Step[] } & Record<string, unknown>;
 const version = (JSON.parse(read("shared/surveyjs-version.json")) as { version: string }).version;
 const pkg = JSON.parse(read("package.json")) as { dependencies?: Record<string, string> };
 const lock = JSON.parse(read("package-lock.json")) as { packages?: Record<string, { version?: string }> };
+if (manifest.contract !== contract) errors.push(`contract in the manifest is ${manifest.contract}, shared/CONTRACT says ${contract}`);
 if (manifest.surveyjsVersion !== version) errors.push(`surveyjsVersion in the manifest is ${manifest.surveyjsVersion}, shared/surveyjs-version.json says ${version}`);
 for (const name of SURVEYJS_PACKAGES) {
   if (pkg.dependencies?.[name] !== version) errors.push(`package.json pins ${name} to ${pkg.dependencies?.[name] ?? "nothing"}, expected exactly ${version}`);

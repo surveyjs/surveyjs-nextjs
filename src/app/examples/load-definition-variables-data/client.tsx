@@ -13,19 +13,20 @@ import { Survey } from "survey-react-ui";
 type Embedded = { definition: unknown; variables: Record<string, unknown> };
 
 // #region sjs:load-definition-variables-data.client
-// Option A: Use the schema and user variables embedded in the HTML response
+// Use the schema and user variables embedded in the page
 function createSurvey({ definition, variables }: Embedded) {
   const survey = new Model(definition);
-  survey.setVariables(variables);   // Variables are available in expressions such as {user.name} and are excluded from survey.data
+  // Make user context available to expressions such as {user.name}
+  survey.setVariables(variables);
   return survey;
 }
 
-// Option B: Load the definition, variables, and previous answers in one request
+// Load the schema, user variables, and saved answers in one request
 async function loadSurvey(recordId: string) {
   const { definition, variables, data } =
     await fetch(`/api/forms/claim-request?record=${encodeURIComponent(recordId)}`).then(r => r.json());
   const survey = createSurvey({ definition, variables });
-  survey.data = data;   // Restore previously saved answers for editing
+  survey.data = data;
   return survey;
 }
 // #endregion

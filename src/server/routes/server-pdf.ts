@@ -9,13 +9,13 @@ import { readRepoFile } from "../paths.ts";
 const versioned = (version: string) => readRepoFile(`shared/definitions/relational-storage.${version}.json`);
 
 // #region sjs:server-pdf.server
-// GET /api/claims/:id/pdf — fill the claim's definition with its answers and send the PDF
 export async function claimPdf(req: Request, { id }: { id: string }) {
   const claim = (/^\d+$/.test(id)
     ? db(req).prepare("SELECT data, definition_version FROM responses WHERE form_id = 'claim' AND id = ?").get(id)
     : undefined) as { data: string; definition_version: string | null } | undefined;
   if (!claim) throw httpError(404, "Unknown claim");
-  const version = claim.definition_version;   // use the schema version recorded with the response
+  // Use the schema version recorded with the response when available
+  const version = claim.definition_version;
   const json = version === "v1" || version === "v2" ? versioned(version)
     : version === null ? (db(req).prepare("SELECT json FROM forms WHERE key = 'claim'").get() as { json: string } | undefined)?.json : undefined;
   if (json === undefined) throw httpError(409, "The schema version for this claim is unavailable");

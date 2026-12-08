@@ -29,34 +29,35 @@ function savedDefinition(database: DatabaseSync, formId: string): unknown {
 
 export function editRelay() {
   // #region sjs:edit-together.server
-  // The same kind of relay as Fill Forms Together, keeping an append-only log instead of a value map:
-  // Creator records must be replayed in order. It runs in this app's process, on its port.
-  const rooms = new Map<string, EditRoom>();   // room key => EditRoom { seed, log, clients }
+  // Keep edits in order so that new participants can replay them
+  const rooms = new Map<string, EditRoom>();
 
-  function connect(ws: EditSocket, { formId, roomKey, user, database, name }: EditContext) {   // index.ts checked the user may edit
+  function connect(ws: EditSocket, { formId, roomKey, user, database, name }: EditContext) {
     let room = rooms.get(roomKey);
-    if (!room) rooms.set(roomKey, (room = new EditRoom(savedDefinition(database, formId))));   // seed = saved definition
-    room.cancelDrop();                                                                         // back within 2 s: keep the room
+    if (!room) rooms.set(roomKey, (room = new EditRoom(savedDefinition(database, formId))));
+    room.cancelDrop();
     const client = { id: randomBytes(8).toString("hex"), name: displayName(name, user.name), slot: room.freeSlot() };
     ws.client = { ...client, state: null, roomKey };
     room.clients.add(ws);
     const { id, slot } = client;
-    send(ws, { type: "init", clientId: id, colorIndex: slot, color: PALETTE[slot], seed: room.seed, log: room.log });   // first
+    // Initialize the editor before sending presence updates
+    send(ws, { type: "init", clientId: id, colorIndex: slot, color: PALETTE[slot], seed: room.seed, log: room.log });
     const peers = room.roster(ws);
     if (peers.length > 0) send(ws, { type: "presence-sync", peers });
   }
 
   function message(ws: EditSocket, raw: string) {
+    // Preserve empty JSON objects when forwarding messages
     const msg = parse(raw) as Message;
     const room = rooms.get(ws.client.roomKey);
     if (!room || !isObject(msg)) return;
-    if (msg.type === "append" && msg.payload !== undefined && msg.payload !== null) {   // append, then fan out
+    if (msg.type === "append" && msg.payload !== undefined && msg.payload !== null) {
       room.log.push(msg.payload);
       room.broadcast(ws, { type: "record", from: ws.client.id, payload: msg.payload });
     } else if (msg.type === "presence" && msg.state != null && raw.length <= 4096) {
       ws.client.state = msg.state;
       room.broadcast(ws, { type: "presence", peer: EditRoom.peer(ws) });
-    }                                                                                   // unknown types: ignore
+    }
   }
 
   function close(ws: EditSocket) {
@@ -64,7 +65,8 @@ export function editRelay() {
     if (!room) return;
     room.clients.delete(ws);
     room.broadcast(ws, { type: "presence-leave", clientId: ws.client.id });
-    if (room.clients.size === 0) room.dropAfter(2000, () => rooms.delete(ws.client.roomKey));   // the log lives until then
+    // Give participants a short window to reconnect before discarding the empty room
+    if (room.clients.size === 0) room.dropAfter(2000, () => rooms.delete(ws.client.roomKey));
   }
   // #endregion
 

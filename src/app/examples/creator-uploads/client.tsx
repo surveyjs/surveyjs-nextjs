@@ -51,7 +51,6 @@ async function start(render: (view: View) => void) {
   creator.onModified.add(modified);
 
   // #region sjs:creator-uploads.client
-  // Store each uploaded image separately and keep its URL in the form schema
   creator.onUploadFile.add(async (_, options) => {
     const label = options.propertyName === "logo" || options.elementType === "header" ? "Logo" : "Image";
     uploads++; updateControls();
@@ -67,6 +66,7 @@ async function start(render: (view: View) => void) {
       if (!Array.isArray(ids) || ids.length !== options.files.length ||
         ids.some(id => typeof id !== "string" || !id))
         throw new Error(`Couldn't upload the ${label.toLowerCase()}. Please try again.`);
+      // Return the uploaded image URL so that Creator can add it to the form schema
       options.callback("success", `/api/files/${encodeURIComponent(ids[0])}`);
       note(`${label} uploaded.`, "ok");
     } catch (error) {

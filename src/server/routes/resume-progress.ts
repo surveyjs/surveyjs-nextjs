@@ -4,22 +4,22 @@ import { db } from "../db.ts";
 import { httpError, readJson } from "../integration/http.ts";
 
 // #region sjs:resume-progress.server
-// Return the current user's saved answers and UI state
+// Return JSON null when the user has no saved progress for this form
 export function loadProgress(req: Request, { formId }: { formId: string }) {
   const user = currentUser(req);
   if (!user) throw httpError(401, "Sign in to load progress");
   const row = db(req).prepare("SELECT json FROM progress WHERE key = ?").get(`${user.id}:${formId}`) as { json: string } | undefined;
 
-  // the document as stored, or null when there is none
   return new Response(row?.json ?? "null", { headers: { "Content-Type": "application/json" } });
 }
 
-// Store progress under a key containing both the user ID and form ID
+// Keep a separate draft for each user and form
 export async function saveProgress(req: Request, { formId }: { formId: string }) {
   const user = currentUser(req);
   if (!user) throw httpError(401, "Sign in to save progress");
-  const progress = await readJson(req);   // the parsed raw body: {} stays {}; store it with JSON.stringify, never a copy
-  if (progress === undefined) throw httpError(400, "Expected { data, uiState }");   // not a JSON body
+  // Decode the raw body so that empty JSON objects stay objects (readJson() in integration/http.ts)
+  const progress = await readJson(req);
+  if (progress === undefined) throw httpError(400, "Expected { data, uiState }");
   db(req).prepare("INSERT INTO progress (key, json) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET json = excluded.json")
     .run(`${user.id}:${formId}`, JSON.stringify(progress));
 
@@ -28,7 +28,6 @@ export async function saveProgress(req: Request, { formId }: { formId: string })
 // #endregion
 
 // #region sjs:resume-progress.delete
-// Remove only the current user's draft
 export function clearProgress(req: Request, { formId }: { formId: string }) {
   const user = currentUser(req);
   if (!user) throw httpError(401, "Sign in to clear progress");

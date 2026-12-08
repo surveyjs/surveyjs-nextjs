@@ -85,7 +85,7 @@ function start(render: (view: View) => void) {
   }
 
   // #region sjs:fill-together.save
-  // Ask the relay to save once and confirm the result to every participant
+  // Ask the relay to save one response for the room
   function completeJobSheet(sender: Model, options: CompleteEvent) {
     completionOptions = options;
     if (responseId !== null) {
@@ -105,7 +105,6 @@ function start(render: (view: View) => void) {
   // #endregion
 
   // #region sjs:fill-together.client
-  // Transport the plugin's answer and presence messages over a WebSocket
   function applySharedState(message: InitMessage) {
     const draft = survey?.data;
     const previousSession = sessionId;
@@ -113,6 +112,7 @@ function start(render: (view: View) => void) {
       survey = new Model(message.seed);
       survey.completeText = "Finish job sheet";
       collab = new CollaborationPlugin(survey, { getInviteLink: partnerLink });
+      // Forward collaboration events over the room's WebSocket
       collab.onEvent.add((_, { message }) => {
         if (ready && responseId === null && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
       });
@@ -122,7 +122,7 @@ function start(render: (view: View) => void) {
     sessionId = message.sessionId;
     ready = true;
     collab.apply(message);
-    // Restore the local draft if an empty session replaces the disconnected one
+    // Restore the local draft when reconnecting to a new session with no peers or completed response
     if (previousSession && previousSession !== sessionId && !message.responseId && !message.peers.length) survey.data = draft;
     form.hidden = false;
     document.getElementById("collaboration-loading")!.hidden = true;

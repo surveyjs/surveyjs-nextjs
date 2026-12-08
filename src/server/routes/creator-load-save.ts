@@ -6,15 +6,15 @@ import { db } from "../db.ts";
 import { httpError, readJson } from "../integration/http.ts";
 
 // #region sjs:creator-load-save.server
-// PUT /api/forms/:id — store the definition as-is: it's one JSON document
 export async function saveForm(req: Request, { id }: { id: string }) {
-  const denied = can(currentUser(req), "edit-forms");   // editing is an admin action: 403 otherwise
+  const denied = can(currentUser(req), "edit-forms");
   if (denied) throw httpError(403, denied);
-  const definition = await readJson(req);   // the parsed raw body: {} stays {}; store it with JSON.stringify, never a copy
-  if (definition === undefined) throw httpError(400, "Expected a form definition");   // not a JSON body
+  // Decode the raw body so that empty JSON objects stay objects (readJson() in integration/http.ts)
+  const definition = await readJson(req);
+  if (definition === undefined) throw httpError(400, "Expected a form definition");
   db(req).prepare("INSERT INTO forms (key, json) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET json = excluded.json")
     .run(id, JSON.stringify(definition));
 
-  return new Response(null, { status: 204 });   // the next page load renders the new version
+  return new Response(null, { status: 204 });
 }
 // #endregion

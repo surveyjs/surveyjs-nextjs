@@ -1,10 +1,10 @@
 {
-  "contract": "server-integration-v4",
+  "contract": "server-integration-v5",
   "platform": "nextjs",
   "framework": "nextjs",
   "repo": "surveyjs/surveyjs-nextjs",
   "branch": "main",
-  "surveyjsVersion": "3.2.7",
+  "surveyjsVersion": "3.3.1",
   "serverSideWorkflows": "in-process",
   "steps": [
     {
@@ -210,6 +210,81 @@
         "fill-together.complete"
       ],
       "see": "https://github.com/surveyjs/collaborative-form-filling"
+    },
+    {
+      "slug": "records-load",
+      "section": "Work with Records",
+      "anchor": "load-all-records-into-the-client",
+      "title": "Load All Records into the Client",
+      "status": "done",
+      "page": "/examples/records-load",
+      "need": "The dataset is small enough to load and process in the browser.",
+      "licence": "MIT",
+      "endpoints": [
+        "GET /api/orders"
+      ],
+      "files": {
+        "definition": "shared/definitions/records-load.json",
+        "client": "src/app/examples/records-load/client.tsx",
+        "server": "src/server/routes/records-load.ts",
+        "page": "src/app/examples/records-load/page.tsx"
+      },
+      "regions": [
+        "records-load.client",
+        "records-load.server"
+      ]
+    },
+    {
+      "slug": "records-query",
+      "section": "Work with Records",
+      "anchor": "filter-sort-and-paginate-on-the-server",
+      "title": "Filter, Sort, and Paginate on the Server",
+      "status": "done",
+      "page": "/examples/records-query",
+      "need": "Users need to browse a dataset that's too large to load all at once.",
+      "licence": "MIT",
+      "endpoints": [
+        "POST /api/orders/query",
+        "POST /api/orders/count"
+      ],
+      "files": {
+        "definition": "shared/definitions/records-query.json",
+        "client": "src/app/examples/records-query/client.tsx",
+        "server": "src/server/routes/records-query.ts",
+        "page": "src/app/examples/records-query/page.tsx"
+      },
+      "regions": [
+        "records-query.client",
+        "records-query.server"
+      ]
+    },
+    {
+      "slug": "records-edit",
+      "section": "Work with Records",
+      "anchor": "add-edit-and-delete-records",
+      "title": "Add, Edit, and Delete Records",
+      "status": "done",
+      "page": "/examples/records-edit",
+      "need": "Users need to manage database records directly from a form.",
+      "licence": "MIT",
+      "endpoints": [
+        "GET /api/orders",
+        "POST /api/orders",
+        "PATCH /api/orders/:id",
+        "DELETE /api/orders/:id"
+      ],
+      "files": {
+        "definition": "shared/definitions/records-edit.json",
+        "client": "src/app/examples/records-edit/client.tsx",
+        "server": "src/server/routes/records-edit.ts",
+        "page": "src/app/examples/records-edit/page.tsx",
+        "server_read": "src/server/routes/records-load.ts"
+      },
+      "regions": [
+        "records-edit.client",
+        "records-load.server",
+        "records-edit.server"
+      ]
     },
     {
       "slug": "dashboard",

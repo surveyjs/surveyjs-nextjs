@@ -11,7 +11,8 @@ type Step = { slug: string; title: string; anchor: string; licence: string; page
 const manifest = JSON.parse(readFileSync("surveyjs-integration.json", "utf8")) as { surveyjsVersion: string; steps: Step[] };
 const SLUGS = manifest.steps.map((step) => step.slug);
 const START_OVER = ["save-response", "load-definition-variables-data", "resume-progress", "store-files", "choices-from-web", "async-functions",
-  "relational-storage", "validate-response", "extract-from-paper"];
+  "relational-storage", "records-edit", "validate-response", "extract-from-paper"];
+const RECORDS = ["records-load", "records-query", "records-edit"];
 const DOCS = "https://surveyjs.io/documentation/backend-integration-nextjs";
 
 const html = async (request: APIRequestContext, path: string, headers: Record<string, string> = {}) => (await request.get(path, { headers })).text();
@@ -52,7 +53,7 @@ test('a "</script>" in a stored definition or a query value can\'t end the inlin
   }
 });
 
-test("Start over is on exactly the nine pages, between the other actions and the component", async ({ request }) => {
+test("Start over is on exactly the ten pages, between the other actions and the component", async ({ request }) => {
   for (const slug of SLUGS) {
     const text = await html(request, `/examples/${slug}`);
     expect(text.includes('id="start-over"'), slug).toBe(START_OVER.includes(slug));
@@ -60,6 +61,17 @@ test("Start over is on exactly the nine pages, between the other actions and the
   }
   expect(await html(request, "/claim")).toContain('id="start-over"');
   expect(await html(request, "/examples/resume-progress")).toMatch(/<button id="start-over" type="button" disabled=""/);
+});
+
+test("the records pages have Retry and the records status; only records-edit has Fail the next write", async ({ request }) => {
+  for (const slug of RECORDS) {
+    const text = await html(request, `/examples/${slug}`);
+    expect(text, slug).toMatch(/<button id="retry-load" type="button" hidden=""/);
+    expect(text, slug).toContain('data-show="records-status" role="status" aria-live="polite"');
+  }
+  for (const slug of SLUGS) {
+    expect((await html(request, `/examples/${slug}`)).includes('id="fail-next-write"'), slug).toBe(slug === "records-edit");
+  }
 });
 
 test("the layout's ids and templates, one docs link, the licence note and one code section per region", async ({ request }) => {
@@ -114,7 +126,10 @@ test("the catalog, the PDF loading page and /claim, in Next.js words", async ({ 
   expect(catalog).toContain("Build a Next.js Backend for");
   expect(catalog).toContain("Learn how to connect SurveyJS components to a Next.js backend using route handlers.");
   expect(catalog).toMatch(/>Next\.js integration guide<\/a>/);
-  expect((catalog.match(/>Run Example<\/a>/g) ?? []).length).toBe(18);
+  expect((catalog.match(/>Run Example<\/a>/g) ?? []).length).toBe(21);
+  expect(catalog).toContain('id="work-with-records"');
+  expect(catalog).toContain("md:grid-cols-3 xl:grid-cols-5");
+  expect(catalog).toContain("through your Next.js backend.");
   expect(catalog).not.toMatch(/PHP|Laravel|Express|SurveyJS service/);
   expect((catalog.match(/rel="preload" as="font"/g) ?? []).length).toBe(4);
   const loading = await html(request, "/examples/server-pdf/loading");

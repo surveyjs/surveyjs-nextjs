@@ -46,7 +46,6 @@ async function start(render: (view: View) => void) {
   }
 
   // #region sjs:lint-definition.client
-  // Display the server's errors and warnings and return the actual save result to Creator
   async function saveDefinition(definition: unknown) {
     const response = await fetch(`/api/forms/${formId}`, {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(definition)
@@ -55,6 +54,7 @@ async function start(render: (view: View) => void) {
     reportFindings(report);
     if (response.status === 422 && Array.isArray(report.errors) && report.errors.length) {
       note("Form schema not saved. Fix the reported errors and retry.", "error");
+      // Report a failed save to Creator when the schema has lint errors
       return false;
     }
     if (!response.ok) throw new Error(report.error || "Couldn't save the form schema. Please try again.");

@@ -16,6 +16,9 @@ export function database(path: string): DatabaseSync {
   if (!handle) {
     handle = new DatabaseSync(path);
     handle.exec("PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;");
+    // SQLite's lower() folds ASCII only; records-query's text filters compare lower(column) with a value JavaScript
+    // lowered, so 'É' must become 'é' here too, as in the list's own filter
+    handle.function("lower", { deterministic: true }, (value) => (typeof value === "string" ? value.toLowerCase() : value));
     open.set(path, handle);
   }
   return handle;

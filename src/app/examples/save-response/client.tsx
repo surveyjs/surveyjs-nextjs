@@ -7,7 +7,7 @@ import { Model } from "survey-core";
 import { Survey } from "survey-react-ui";
 
 // #region sjs:save-response.client
-const definition = {   // Define the form directly in the page - no database needed
+const definition = {
   title: "Contact us", completeText: "Send message",
   elements: [
     { type: "text", name: "email", title: "Your email", inputType: "email", isRequired: true },
@@ -16,7 +16,6 @@ const definition = {   // Define the form directly in the page - no database nee
 };
 function createSurvey() {
   const survey = new Model(definition);
-  // Save after completion; SurveyJS offers a retry action if saving fails
   survey.onComplete.add(async (sender, options) => {
     try {
       const response = await fetch("/api/responses", {
@@ -27,6 +26,7 @@ function createSurvey() {
       if (!Number.isInteger(id) || id < 1) throw new Error("Missing response ID");
       sender.setVariable("responseId", id);
       options.showSaveSuccess();
+    // Let SurveyJS offer a retry for a failed save
     } catch { options.showSaveError("We couldn't save your message. Please try again."); }
   });
   return survey;

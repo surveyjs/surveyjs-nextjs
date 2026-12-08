@@ -2,7 +2,7 @@
   "name": "surveyjs-nextjs",
   "version": "2.0.0",
   "private": true,
-  "description": "The Next.js code behind the SurveyJS backend integration docs: 18 examples on Next.js 16 with route handlers and shadcn/ui",
+  "description": "The Next.js code behind the SurveyJS backend integration docs: 21 examples on Next.js 16 with route handlers and shadcn/ui",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -40,12 +40,12 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "~0.33.5",
-    "survey-analytics": "3.2.7",
-    "survey-core": "3.2.7",
-    "survey-creator-core": "3.2.7",
-    "survey-creator-react": "3.2.7",
-    "survey-pdf": "3.2.7",
-    "survey-react-ui": "3.2.7",
+    "survey-analytics": "3.3.1",
+    "survey-core": "3.3.1",
+    "survey-creator-core": "3.3.1",
+    "survey-creator-react": "3.3.1",
+    "survey-pdf": "3.3.1",
+    "survey-react-ui": "3.3.1",
     "tailwind-merge": "^3.7.0",
     "ws": "^8.23.0"
   },

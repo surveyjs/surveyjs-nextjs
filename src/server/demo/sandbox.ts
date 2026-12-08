@@ -27,6 +27,10 @@ const paths = (id: string): Sandbox => ({
 
 export const sandboxExists = (id: unknown) => isValidId(id) && existsSync(paths(id).database);
 
+/** A copy's table names, to compare with the seeded database's. */
+const tables = (path: string) => (database(path).prepare("SELECT name FROM sqlite_schema WHERE type = 'table' ORDER BY name").all() as { name: string }[])
+  .map((row) => row.name).join(",");
+
 /**
  * The visitor's sandbox, created from the seeded database on first use, and marked as used now. route(), the
  * proxy and the relays all call it.
@@ -34,6 +38,11 @@ export const sandboxExists = (id: unknown) => isValidId(id) && existsSync(paths(
 export function resolveSandbox(id: string): Sandbox {
   if (!isValidId(id)) throw new Error("Invalid sandbox id");
   const sandbox = paths(id);
+  // A copy made before a deploy that added a table (orders, r24) is replaced: its visitor starts over
+  if (existsSync(sandbox.database) && tables(sandbox.database) !== tables(config.databasePath)) {
+    close(sandbox.database);
+    rmSync(sandbox.database, { force: true });
+  }
   if (!existsSync(sandbox.database)) {
     mkdirSync(sandbox.files, { recursive: true });
     // A consistent copy of the seeded database, even while the app has it open

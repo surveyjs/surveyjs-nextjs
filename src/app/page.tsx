@@ -12,6 +12,7 @@ import { siteData, TITLE } from "../server/demo/pages.ts";
 
 const SECTIONS: [string, string][] = [
   ["Run Forms", "SurveyJS Form Library displays forms in the browser. Start with a Next.js endpoint that saves submitted answers, then add the workflows your application needs."],
+  ["Work with Records", "Use a Dynamic Matrix in SurveyJS Form Library to display database records. Filter, sort, and paginate records in the browser or on the server, and let users add, edit, and delete records through your Next.js backend."],
   ["Analyze Results with Dashboard", "SurveyJS Dashboard lets users analyze responses with interactive charts in the browser. Your Next.js backend supplies the saved responses."],
   ["Edit Forms in Survey Creator", "Survey Creator lets users build and edit forms in the browser. Your Next.js backend loads and saves form JSON schemas and checks that users have permission to make changes."],
   ["Run Server-Side Workflows", "Run SurveyJS workflows inside your Next.js application with the SurveyJS libraries: validate responses, check form schemas, generate PDFs, and extract answers from documents."],
@@ -19,6 +20,7 @@ const SECTIONS: [string, string][] = [
 /** Hero cards, by the section they link to: the label and the icon. */
 const HERO_LINKS: [string, string, string][] = [
   ["Run Forms", "Run Forms", "preview"],
+  ["Work with Records", "Work with Records", "table"],
   ["Analyze Results with Dashboard", "Analyze Results with Dashboard", "graph"],
   ["Edit Forms in Survey Creator", "Edit Forms in Survey Creator", "embed-creator"],
   ["Run Server-Side Workflows", "Run Server-Side Workflows", "server"],
@@ -61,8 +63,8 @@ export default async function Catalog() {
           </p>
         </div>
 
-        {/* Phones: one column, tablets: two, desktops: one row */}
-        <nav className={`${column} mt-2.5 grid gap-3 md:mt-0 md:grid-cols-2 xl:grid-cols-4`} aria-label="Sections">
+        {/* Phones: one column, tablets: three, desktops: one row */}
+        <nav className={`${column} mt-2.5 grid gap-3 md:mt-0 md:grid-cols-3 xl:grid-cols-5`} aria-label="Sections">
           {HERO_LINKS.filter(([title]) => groups[title]).map(([title, label, icon]) => (
             <a key={title} className="flex flex-col items-start gap-6 rounded-3xl border border-sjs-line bg-white p-6 text-sjs-para-md text-sjs-fg no-underline hover:bg-sjs-back-gray" href={`#${slug(title)}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}

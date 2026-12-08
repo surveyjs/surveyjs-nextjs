@@ -1,5 +1,5 @@
-// Demo only: the "Start over" button in the action row of the nine Form Library pages that have one (not
-// fill-together, not the Creator pages). The example's client component binds #start-over.
+// Demo only: the "Start over" button in the action row of the ten Form Library pages that change data (not
+// fill-together, records-load or records-query, not the Creator pages). The example's client component binds #start-over.
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 

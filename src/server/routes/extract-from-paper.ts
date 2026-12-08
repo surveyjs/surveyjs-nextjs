@@ -55,7 +55,6 @@ export async function blankWorkOrder(req: Request) {
 // #endregion
 
 // #region sjs:extract-from-paper.server
-// POST /api/work-orders/extract — read the answers from the uploaded scan; return them as a draft response
 export async function extractWorkOrder(req: Request) {
   const [scan] = await scans(req);   // the file in the field "scan", at most 5 MB
   if (!scan) throw httpError(400, 'Upload the scan in a field named "scan"');
@@ -67,16 +66,17 @@ export async function extractWorkOrder(req: Request) {
   }
   let result: Extraction;
   try {
-    const provider = aiProvider.create(config.extraction);   // from SURVEYJS_AI_PROVIDER and its key
+    const provider = aiProvider.create(config.extraction);
     const extractor = createExtractor({ provider, adapter: "surveyjs", options: {} });
     const formDefinition = surveyjs.toFormDefinition(definition);
     result = await surveyjs.withTimeout(extractor.extractFromImage({ image: scan.buffer, formDefinition }), 120_000) as Extraction;
-    if (!isObject(result?.data)) throw new TypeError("The extractor returned no answers object");   // rawResponse repeats the form
+    if (!isObject(result?.data)) throw new TypeError("The extractor returned no answers object");
   } catch (error) {
     const status = error instanceof AiConfigurationError ? 503 : (error as Error).name === "TimeoutError" ? 504 : 502;
     if (status !== 503) surveyjs.logFailure("extract-from-paper", error, { withMessage: false });   // it may quote the answers
     return Response.json({ error: EXTRACTION_ERRORS[status] }, { status });
   }
-  return Response.json({ answers: result.data, confidence: result.confidence ?? [], uniqueId: result.uniqueId ?? null });   // never rawResponse
+  // Return a draft for the user to review before saving, never rawResponse: it repeats the whole form
+  return Response.json({ answers: result.data, confidence: result.confidence ?? [], uniqueId: result.uniqueId ?? null });
 }
 // #endregion

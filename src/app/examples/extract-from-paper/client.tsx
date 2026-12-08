@@ -80,7 +80,7 @@ function start(survey: Model) {
   }
 
   // #region sjs:extract-from-paper.client
-  // Extract a draft without saving it and validate the response before replacing any answers
+  // Check the extraction result before using it to prefill the form for review
   async function extract(file: File, signal: AbortSignal): Promise<ExtractionResult> {
     const body = new FormData();
     body.append("scan", file);
@@ -142,12 +142,12 @@ function start(survey: Model) {
   survey.onCompleting.add(completing);
 
   // #region sjs:extract-from-paper.save
-  // Save only after human review and confirm the response ID returned by the backend
   survey.onComplete.add(async (sender: Model, options: CompleteEvent) => {
     lock(true, true);
     sender.completedHtml = "<h3>Saving the reviewed response...</h3>";
     options.showSaveInProgress();
     try {
+      // Exclude the review checkbox from the saved response
       const data = Object.fromEntries(sender.getAllQuestions()
         .filter(q => q !== reviewed).map(q => [q.valueName || q.name, q.isEmpty() ? null : q.value]));
       const response = await fetch("/api/responses", {

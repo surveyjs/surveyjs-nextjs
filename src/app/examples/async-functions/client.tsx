@@ -45,7 +45,7 @@ function updateRetry() {
 }
 
 // #region sjs:async-functions.lookup
-// Reuse in-flight and successful lookups, but allow failed requests to be retried
+// Cache pending and successful lookups and clear failures so that they can be retried
 async function lookup(name: Lookup, key: string, url: string, field: string) {
   const run = generation;
   const cacheKey = `${name}:${key}`;
@@ -68,7 +68,6 @@ async function lookup(name: Lookup, key: string, url: string, field: string) {
 // #endregion
 
 // #region sjs:async-functions.client
-// Validate email availability using the backend's customer records
 registerFunction({
   name: "emailExists",
   isAsync: true,
@@ -79,7 +78,7 @@ registerFunction({
   }
 });
 
-// Share one shipping lookup between the calculation and the postcode validator
+// Use the same shipping lookup for the cost calculation and postcode validation
 registerFunction({
   name: "shippingCost",
   isAsync: true,

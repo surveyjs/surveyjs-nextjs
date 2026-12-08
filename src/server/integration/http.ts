@@ -4,6 +4,7 @@
 // Not demo code: route() calls the demo-only files below around each handler, each marked where it does.
 import { demoAiLimit } from "../demo/ai-limit.ts";
 import { demoCacheHeader } from "../demo/cache-header.ts";
+import { demoFailWrite } from "../demo/orders.ts";
 import { demoSandbox } from "../demo/sandbox.ts";
 import { demoUploadLimit } from "../demo/upload-limit.ts";
 
@@ -42,7 +43,8 @@ type Context = { params: Promise<Params> };
  * Wrap a handler for a route.ts export. Next.js 16 passes params as a Promise: route() awaits it, so handlers get
  * plain strings. An HttpError becomes { error } with its status; any other exception is logged with its stack and
  * answered 500 { error: "Internal server error" }, never Next.js's empty or HTML 500. The demo hooks (the visitor
- * sandbox's cookie, the AI-call cap, X-Demo-Cache, the demo's 5 MB answer) run around the handler.
+ * sandbox's cookie, the AI-call cap, records-edit's failed write, X-Demo-Cache, the demo's 5 MB answer) run around the
+ * handler.
  */
 export function route<P extends Record<string, string>>(handler: Handler<P>) {
   return async (req: Request, context?: Context): Promise<Response> => {
@@ -53,6 +55,7 @@ export function route<P extends Record<string, string>>(handler: Handler<P>) {
       const params = Object.fromEntries(Object.entries((await context?.params) ?? {})
         .map(([key, value]) => [key, Array.isArray(value) ? value.join("/") : (value ?? "")]));
       response = demoAiLimit(req)                                       // Demo only: 20 AI calls a day
+        ?? demoFailWrite(req)                                           // Demo only: records-edit's "Fail the next write"
         ?? await demoCacheHeader(req, async () => handler(req, params as P));   // Demo only: X-Demo-Cache on /api/countries
     } catch (error) {
       response = demoUploadLimit(error) ?? errorResponse(req, error);   // Demo only: the 5 MB cap's own answer

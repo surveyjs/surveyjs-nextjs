@@ -1,4 +1,4 @@
-# Checks that this repository still matches the backend integration docs (contract server-integration-v4): the
+# Checks that this repository still matches the backend integration docs (contract server-integration-v5): the
 # manifest, regions and types, ESLint, node --test (every row of the in-process mapping, mocked), next build, the
 # shared contract test with the AI off and with the AI stub and every switch on, the smoke test and the browser tests
 # (the shared specs and this platform's, in production mode). Run Server-Side Workflows and the relays run in this

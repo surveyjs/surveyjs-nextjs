@@ -11,13 +11,13 @@ const bundledCountries = readShared<Country[]>("seed/countries.json");
 const DAY = 24 * 60 * 60 * 1000;
 
 // #region sjs:choices-from-web.server
-// GET /api/offices?region= — {region} from the form arrives as a query parameter
 export function listOffices(req: Request) {
-  const region = query(req, "region") ?? "";   // the first ?region=, or none
+  // Accept one region: the first ?region= when the query repeats it
+  const region = query(req, "region") ?? "";
   return Response.json(db(req).prepare("SELECT id, name FROM offices WHERE region = ? ORDER BY name").all(region));
 }
 
-// GET /api/countries — a proxy: the browser can't call a service without CORS, your server can
+// Fetch country choices through the backend to avoid cross-origin requests from the browser
 export async function listCountries() {
   let countries = cache.get<Country[]>("countries");
   if (!countries) {
@@ -26,7 +26,8 @@ export async function listCountries() {
       countries = ((await response.json()) as RestCountry[]).map((country) => ({ code: country.cca2, name: country.name.common }))
         .sort((a, b) => a.name.localeCompare(b.name));
       cache.set("countries", countries, DAY);
-    } catch (error) {   // down, or a different answer: serve the bundled list for 10 minutes, not a timeout per request
+    } catch (error) {
+      // Cache the bundled list to avoid retrying the provider on every request
       console.warn(`restcountries.com failed (${(error as Error).message}); serving shared/seed/countries.json`);
       countries = bundledCountries;
       cache.set("countries", countries, 10 * 60 * 1000);

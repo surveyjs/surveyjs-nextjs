@@ -2,12 +2,14 @@
 // example, never arbitrary SQL. The section names and row fields are the reference's: the contract test and the
 // browser tests read them.
 import { existsSync, readFileSync } from "node:fs";
-import type { SQLInputValue } from "node:sqlite";
+import type { SQLInputValue, SQLOutputValue } from "node:sqlite";
 import { currentUser } from "../auth.ts";
 import config from "../config.ts";
 import { db } from "../db.ts";
 import { cache } from "../integration/cache.ts";
+import { orderRecord, type Order } from "../integration/records.ts";
 import { httpError, query } from "../integration/http.ts";
+import { repoPath } from "../paths.ts";
 import { roomKey, snapshotPath } from "../relay/room-key.ts";
 import { requestSandbox } from "./sandbox.ts";
 
@@ -62,6 +64,25 @@ function rowCounts(req: Request) {
     .map((table) => [table, (db(req).prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n]));
 }
 
+const orderCount = (req: Request) => `${(db(req).prepare("SELECT COUNT(*) AS n FROM orders").get() as { n: number }).n} rows`;
+
+/** records-edit: the orders that differ from shared/seed/orders.json, which Start over puts back. */
+function changedOrders(req: Request) {
+  const seed = new Map(JSON.parse(readFileSync(repoPath("shared/seed/orders.json"), "utf8")).map((o: Order) => [o.id, o]) as [number, Order][]);
+  const rows = (db(req).prepare("SELECT * FROM orders ORDER BY id").all() as Record<string, SQLOutputValue>[]).map(orderRecord);
+  const changed = rows.filter((row) => seed.has(row.id)).map((row) => {
+    const fields = (Object.keys(row) as (keyof Order)[]).filter((field) => row[field] !== seed.get(row.id)![field]);
+    return { changed: fields, ...row };
+  }).filter((row) => row.changed.length > 0);
+  const ids = new Set(rows.map((row) => row.id));
+  return {
+    orders: `${rows.length} rows`,
+    added: rows.filter((row) => !seed.has(row.id)),
+    changed,
+    removed: [...seed.keys()].filter((id) => !ids.has(id)),
+  };
+}
+
 const files = (req: Request, limit: number) => db(req).prepare("SELECT id, name, type FROM files ORDER BY rowid DESC LIMIT ?").all(limit);
 
 /** The Data panel's sections for an example, or undefined for an unknown slug. */
@@ -88,6 +109,8 @@ export function stored(slug: string, req: Request): Record<string, unknown> | un
       shipping_rates: db(req).prepare("SELECT postcode_prefix, price FROM shipping_rates ORDER BY postcode_prefix").all(),
     };
     case "relational-storage": return claims(req, id);
+    case "records-load": case "records-query": return { orders: orderCount(req) };
+    case "records-edit": return changedOrders(req);
     case "fill-together": return { "relay room": relaySnapshot(req, "fill"), responses: responses(req, "job-sheet", id, 3) };
     case "dashboard": return { responses: (db(req).prepare("SELECT COUNT(*) AS n FROM responses WHERE form_id = 'feedback'").get() as { n: number }).n };
     case "creator-load-save": return { forms: documents(req, "forms", key("support")) };

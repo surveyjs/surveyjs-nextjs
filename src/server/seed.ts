@@ -2,6 +2,7 @@
 // an existing database keeps its data and only gains the forms it is missing. `npm run setup` runs it, and so does
 // the first `npm run dev` or `npm start` on an empty DATA_DIR.
 import { mkdirSync } from "node:fs";
+import type { DatabaseSync } from "node:sqlite";
 import { dirname, join } from "node:path";
 import { database, transaction } from "./db.ts";
 import { timestamp } from "./integration/stored-json.ts";
@@ -35,7 +36,28 @@ const SCHEMA = `
     customer_email TEXT, amount REAL
   );
   CREATE TABLE IF NOT EXISTS variable_presets (key TEXT PRIMARY KEY, json TEXT NOT NULL);
+  -- Work with Records: real columns, one row per order, unlike the JSON documents above. AUTOINCREMENT: an id is
+  -- never reused, not even after Start over. ordered_on is YYYY-MM-DD, so date comparisons are text comparisons.
+  CREATE TABLE IF NOT EXISTS orders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, customer TEXT, country TEXT, product TEXT, quantity INTEGER, amount REAL,
+    ordered_on TEXT, status TEXT, priority INTEGER NOT NULL DEFAULT 0
+  );
 `;
+
+type SeedOrder = { id: number; customer: string | null; country: string | null; product: string | null; quantity: number | null;
+  amount: number | null; ordered_on: string | null; status: string | null; priority: boolean };
+
+/** Replace every order with shared/seed/orders.json: the first seed, and records-edit's Start over. */
+export function seedOrders(handle: DatabaseSync): void {
+  const insert = handle.prepare(`INSERT INTO orders (id, customer, country, product, quantity, amount, ordered_on, status, priority)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  transaction(handle, () => {
+    handle.exec("DELETE FROM orders");
+    for (const o of readShared<SeedOrder[]>("seed/orders.json")) {
+      insert.run(o.id, o.customer, o.country, o.product, o.quantity, o.amount, o.ordered_on, o.status, o.priority ? 1 : 0);
+    }
+  });
+}
 
 /** Create and seed the database at path (the app's, or a test's), and the uploads folder next to it. Returns true when it seeded an empty one. */
 export function seed(path: string): boolean {
@@ -48,6 +70,9 @@ export function seed(path: string): boolean {
   for (const [key, file] of Object.entries(readShared<Record<string, string>>("seed/forms.json"))) {
     addForm.run(key, JSON.stringify(readShared(`definitions/${file}`)));
   }
+
+  // The orders whenever the table is empty, so a database seeded before Work with Records gets them too
+  if ((handle.prepare("SELECT COUNT(*) AS n FROM orders").get() as { n: number }).n === 0) seedOrders(handle);
 
   if ((handle.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number }).n > 0) return false;
 

@@ -72,7 +72,7 @@ function start(render: (view: View) => void) {
   }
 
   // #region sjs:resume-progress.restore
-  // Restore the draft before rendering so saved answers cannot overwrite new input
+  // Restore the draft before rendering so that saved answers cannot overwrite new input
   async function restoreProgress() {
     setStatus("Loading saved progress...");
     try {
@@ -132,7 +132,8 @@ function start(render: (view: View) => void) {
     saveProgress();
   }
   survey.onValueChanged.add(queueProgress);
-  survey.onUIStateChanged.add(queueProgress);   // Include page and focus changes
+  // Save navigation and focus changes even when the answers stay the same
+  survey.onUIStateChanged.add(queueProgress);
   const flushWhenHidden = () => {
     if (document.visibilityState === "hidden" && recording && !locked) {
       flushProgress().catch(showSaveError);

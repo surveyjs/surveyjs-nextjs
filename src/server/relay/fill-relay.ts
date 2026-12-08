@@ -32,13 +32,13 @@ function seed(database: DatabaseSync, recordId: string): [unknown, object] {
 
 export function fillRelay() {
   // #region sjs:fill-together.server
-  // The relay runs in this app's process, on its port, and relays JSON: it never parses the definition
-  const rooms = new Map<string, FillRoom>();   // room key => FillRoom { seed, values, clients }
+  const rooms = new Map<string, FillRoom>();
 
-  function connect(ws: FillSocket, { recordId, roomKey, user, database, name }: FillContext) {   // index.ts checked who may open it
+  function connect(ws: FillSocket, { recordId, roomKey, user, database, name }: FillContext) {
     let room = rooms.get(roomKey);
-    if (!room) rooms.set(roomKey, (room = new FillRoom(...seed(database, recordId))));   // the definition + saved answers
-    room.cancelDrop();                                                                    // back within 2 s: keep the room
+    // Start each new room with the form schema and saved answers
+    if (!room) rooms.set(roomKey, (room = new FillRoom(...seed(database, recordId))));
+    room.cancelDrop();
     const client = { id: randomBytes(8).toString("hex"), name: displayName(name, user.name), slot: room.freeSlot() };
     ws.client = { ...client, state: null, roomKey, database };
     room.clients.add(ws);
@@ -54,14 +54,14 @@ export function fillRelay() {
     if (!room || !isObject(msg)) return;
     if (msg.type === "complete" && isObject(msg.data)) {
       complete(ws, room, msg.data);
-    } else if (msg.type === "value" && typeof msg.key === "string" && room.responseId === null) {   // last write wins
+    } else if (msg.type === "value" && typeof msg.key === "string" && room.responseId === null) {
       room.values[msg.key] = msg.value ?? null;
       room.broadcast(ws, { type: "value", from: ws.client.id, key: msg.key, value: msg.value ?? null });
-    } else if (msg.type === "presence" && msg.state != null && raw.length <= 4096) {   // stamp identity, relay
+    } else if (msg.type === "presence" && msg.state != null && raw.length <= 4096) {
       const retain = msg.retain !== false;
       if (retain) ws.client.state = msg.state;
       room.broadcast(ws, { type: "peer", retain, peer: FillRoom.peer(ws, msg.state) }, { droppable: !retain });
-    }                                                                                   // unknown types: ignore
+    }
   }
 
   function close(ws: FillSocket) {
@@ -69,16 +69,17 @@ export function fillRelay() {
     if (!room) return;
     room.clients.delete(ws);
     room.broadcast(ws, { type: "peer-left", clientId: ws.client.id });
-    if (room.clients.size === 0) room.dropAfter(2000, () => rooms.delete(ws.client.roomKey));   // 2 s after the last leaves
+    // Give participants a short window to reconnect before discarding the empty room
+    if (room.clients.size === 0) room.dropAfter(2000, () => rooms.delete(ws.client.roomKey));
   }
   // #endregion
 
   // #region sjs:fill-together.complete
-  // Save once per room session and send the same confirmation to every participant
+  // Save one response per room session and send its ID to every participant
   function complete(ws: FillSocket, room: FillRoom, data: Record<string, unknown>) {
     try {
       if (room.responseId === null) {
-        room.responseId = insertResponse(ws.client.database, "job-sheet", data);   // as save-response stores it
+        room.responseId = insertResponse(ws.client.database, "job-sheet", data);
         room.values = toValues(data);
       }
       for (const client of room.clients) send(client, { type: "completed", id: room.responseId, data: room.values });

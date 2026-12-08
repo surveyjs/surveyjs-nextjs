@@ -28,33 +28,34 @@ function readStored(req: Request, id: string) {
 }
 
 // #region sjs:store-files.server
-// POST /api/files — store uploads, return their ids in the same order
-// Field "files[]", the name on every platform: PHP keeps only the last of several fields named "files"
 export async function storeFiles(req: Request) {
   const files = await uploads(req);   // every file in the field "files[]", each checked against 5 MB
   if (files.length === 0) throw httpError(422, 'Upload one or more files in a field named "files[]"');
-  const types = files.map((file) => detectType(file.buffer));   // by the bytes, never the client's Content-Type
+  // Check each type by its bytes, never by the client's Content-Type
+  const types = files.map((file) => detectType(file.buffer));
   const refused = files.find((file, i) => !TYPES.includes(types[i] ?? ""));
   if (refused) throw httpError(422, `${refused.name} is not a PNG, JPEG, WebP, GIF or PDF file`);
 
   const ids = files.map((file, i) => {
-    const id = randomUUID();   // stored by id, never by the client's file name
+    // Use a generated storage key and keep the original filename as metadata
+    const id = randomUUID();
     writeFileSync(join(filesDir(req), id), file.buffer);
     db(req).prepare("INSERT INTO files (id, name, type) VALUES (?, ?, ?)").run(id, file.name, types[i]);
     return id;
   });
+  // Return IDs in upload order so that each ID can be matched to its file
   return Response.json(ids);
 }
 // #endregion
 
 // #region sjs:store-files.download
-// GET /api/files/:id — the content, for private files only; check access first
 export function downloadFile(req: Request, { id }: { id: string }) {
   const file = db(req).prepare("SELECT id, name, type FROM files WHERE id = ?").get(id) as { id: string; name: string; type: string } | undefined;
   const bytes = file && canReadFile(currentUser(req), file) ? readStored(req, file.id) : null;
-  if (!file || !bytes) throw httpError(404, "Not found");   // 404, not 403: don't confirm the file exists
+  // Use the same status for missing and inaccessible files to conceal their existence
+  if (!file || !bytes) throw httpError(404, "Not found");
 
-  // nosniff and sandbox: an uploaded HTML or SVG never runs as this site
+  // Sandbox the response to block scripts in uploaded documents
   return new Response(bytes, {
     headers: { "Content-Type": file.type, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "sandbox" },
   });
