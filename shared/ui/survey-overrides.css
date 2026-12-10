@@ -11,6 +11,19 @@
     --sjs2-layout-component-page-header-padding-horizontal: 0px;
 }
 
+/* The same 4px at the sides of the form: the scroll area clips its overflow, and focus rings are drawn outside their
+   element, so a field, filter button or matrix frame at the edge would lose them. The survey reaches 4px into the
+   card's padding on both sides and its scroll area pads them back, so the clip edge moves out while the content
+   still starts at the card's padding edge. */
+#form .sd-root-modern {
+    width: calc(100% + 8px);
+    margin-inline: -4px;
+}
+
+#form .sd-root-modern .sv-scroll__scroller {
+    padding-inline: 4px;
+}
+
 /* Compact columns in Add, Edit, and Delete Records */
 .sjs-theme-overrides [data-name="orders"] .sd-formbox__input[type="date"] {
     --sjs2-layout-component-input-medium-content-padding-horizontal: var(--sjs2-spacing-x050);

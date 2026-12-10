@@ -194,7 +194,8 @@ export function ExampleLayout({ data, description, tryThis, about, banner, actio
             )}
 
             <Card id="component" className="gap-0 py-0 shadow-xs">
-              {/* The form's padding is the card's: src/styles/survey-overrides.css zeroes SurveyJS's own side padding.
+              {/* The form's padding is the card's: src/styles/survey-overrides.css zeroes SurveyJS's own side padding
+                  and lets its scroll area reach 4px into this padding, so focus rings at the edge aren't clipped.
                   Creator, the Dashboard and server-pdf's list replace this slot and fill the card. */}
               {form ?? <div id="form" className="p-4 sm:p-6">{children}</div>}
             </Card>
